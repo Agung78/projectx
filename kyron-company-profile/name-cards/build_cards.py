@@ -5,6 +5,7 @@ Generates digital (exact trim) and print-ready (3 mm bleed + crop marks) PDFs,
 plus 300+ DPI preview PNGs and a presentation showcase composite.
 """
 
+import math
 from pathlib import Path
 import numpy as np
 import pymupdf
@@ -19,7 +20,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-BASE_DIR = Path("/Users/heyrcg/Documents/Works/kyron-company-profile")
+BASE_DIR = Path(__file__).resolve().parent.parent
 FONTS_DIR = BASE_DIR / "fonts"
 HERO_ASSET = BASE_DIR / "assets" / "Gemini_Generated_Image_09cb56cc56459ceb.jpeg"
 OUT_DIR = BASE_DIR / "name-cards"
@@ -32,10 +33,11 @@ BLEED = 3.0 * mm
 PRINT_MARGIN = 5.0 * mm  # space outside bleed for crop marks
 SHEET_W = TRIM_W + 2 * (BLEED + PRINT_MARGIN)  # 106 mm
 SHEET_H = TRIM_H + 2 * (BLEED + PRINT_MARGIN)  # 70 mm
-SAFE = 6.5 * mm
+SAFE = 7.0 * mm
 
 # Brand Palette (from kyronengineering.com & build_profile.py)
 NAVY_DEEP = colors.HexColor("#0a1e36")
+NAVY_DEEP_RGB = (10, 30, 54)
 NAVY = colors.HexColor("#0f2a4a")
 NAVY_MID = colors.HexColor("#17375e")
 SLATE = colors.HexColor("#1f2933")
@@ -44,6 +46,7 @@ GREY_MUTED = colors.HexColor("#7b8a9c")
 TEAL = colors.HexColor("#00C49F")
 TEAL_DARK = colors.HexColor("#00856b")
 LINE = colors.HexColor("#dce3ec")
+GRID_LINE = colors.HexColor("#e8eef6")
 WHITE = colors.HexColor("#ffffff")
 PAPER_BG = colors.HexColor("#f5f8fd")
 PAPER_RGB = (245, 248, 253)
@@ -239,109 +242,99 @@ def draw_crop_marks(c, ox, oy):
 _IMG_CACHE = {}
 
 
-def get_front_hero_reader():
-    """Crop and cosine-feather the isometric hero illustration onto PAPER_RGB."""
-    if "front" in _IMG_CACHE:
-        return _IMG_CACHE["front"]
+def get_front_navy_reader():
+    """Convert Gemini_Generated_Image_09cb56cc56459ceb.jpeg into a dark-navy architectural schematic on NAVY_DEEP."""
+    if "front_navy" in _IMG_CACHE:
+        return _IMG_CACHE["front_navy"], _IMG_CACHE["front_navy_aspect"]
 
     im = Image.open(HERO_ASSET).convert("RGB")
-    crop = im.crop((0, 640, 1530, 2160))  # 1530 x 1520
+    w, h = im.size
+    crop = im.crop((0, int(h * 0.22), w, int(h * 0.78)))
     iw, ih = crop.size
-    arr = np.array(crop, dtype=np.float32)
+    arr = np.array(crop, dtype=np.float32) / 255.0
 
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    ink = np.clip((0.955 - lum) / 0.85, 0.0, 1.0)
+    teal = np.clip((g - r) / 0.28, 0.0, 1.0)
+
+    bg = np.array(NAVY_DEEP_RGB, dtype=np.float32)
+    steel = np.array([62.0, 118.0, 172.0], dtype=np.float32)
+    teal_rgb = np.array([18.0, 212.0, 176.0], dtype=np.float32)
+
+    out = (
+        bg[None, None, :]
+        + (steel - bg)[None, None, :] * ((ink ** 0.85) * 0.62)[:, :, None]
+        + (teal_rgb - bg)[None, None, :] * (teal * 0.82)[:, :, None]
+    )
+
+    # Cosine-feather left 46% and top/bottom 8% into NAVY_DEEP_RGB for seamless placement
     ax = np.ones(iw, dtype=np.float32)
     ay = np.ones(ih, dtype=np.float32)
-
-    fade_l = int(iw * 0.28)
-    fade_t = int(ih * 0.10)
-    fade_b = int(ih * 0.06)
+    fade_l = int(iw * 0.46)
+    fade_tb = int(ih * 0.08)
 
     ax[:fade_l] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, fade_l, dtype=np.float32))
-    ay[:fade_t] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, fade_t, dtype=np.float32))
-    ay[-fade_b:] = 0.5 - 0.5 * np.cos(np.linspace(np.pi, 0, fade_b, dtype=np.float32))
+    ay[:fade_tb] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, fade_tb, dtype=np.float32))
+    ay[-fade_tb:] = 0.5 - 0.5 * np.cos(np.linspace(np.pi, 0, fade_tb, dtype=np.float32))
 
     alpha = ay[:, None] * ax[None, :]
-    bg = np.array(PAPER_RGB, dtype=np.float32)[None, None, :]
-    blended = np.clip(arr * alpha[:, :, None] + bg * (1.0 - alpha[:, :, None]), 0, 255).astype(np.uint8)
+    blended = np.clip(out * alpha[:, :, None] + bg[None, None, :] * (1.0 - alpha[:, :, None]), 0, 255).astype(np.uint8)
     reader = ImageReader(Image.fromarray(blended, mode="RGB"))
-    _IMG_CACHE["front"] = reader
-    return reader
-
-
-def get_back_grid_reader():
-    """Extract clean isometric blueprint grid from the hero asset, softly washed onto PAPER_RGB."""
-    if "back" in _IMG_CACHE:
-        return _IMG_CACHE["back"]
-
-    im = Image.open(HERO_ASSET).convert("RGB")
-    crop = im.crop((0, 2120, 1530, 2720))  # pure isometric grid + registration crosshairs
-    iw, ih = crop.size
-    arr = np.array(crop, dtype=np.float32)
-
-    # 22% base opacity, softened further on the left contact area (to ~12%) for >10:1 text contrast
-    x_ramp = np.linspace(0.12, 0.24, iw, dtype=np.float32)[None, :, None]
-    bg = np.array(PAPER_RGB, dtype=np.float32)[None, None, :]
-    blended = np.clip(arr * x_ramp + bg * (1.0 - x_ramp), 0, 255).astype(np.uint8)
-    reader = ImageReader(Image.fromarray(blended, mode="RGB"))
-    _IMG_CACHE["back"] = reader
-    return reader
+    aspect = iw / float(ih)
+    _IMG_CACHE["front_navy"] = reader
+    _IMG_CACHE["front_navy_aspect"] = aspect
+    return reader, aspect
 
 
 def draw_card_front(c, ox, oy, with_bleed=False):
-    """Front Face: Light Blueprint Hero (#f5f8fd + Isometric Art) + Deep Navy Footer."""
+    """Front Face: Deep Architectural Navy (#0a1e36) + Blueprint Schematic + Brand Premise."""
     bx = ox - BLEED if with_bleed else ox
     by = oy - BLEED if with_bleed else oy
     bw = TRIM_W + (2 * BLEED if with_bleed else 0)
     bh = TRIM_H + (2 * BLEED if with_bleed else 0)
 
-    # Full-bleed light blueprint paper
+    # Full-bleed deep architectural navy ground
     c.saveState()
-    c.setFillColor(PAPER_BG)
+    c.setFillColor(NAVY_DEEP)
     c.rect(bx, by, bw, bh, stroke=0, fill=1)
     c.restoreState()
 
-    # Hero isometric artwork on the right ~60% above the navy footer band
+    # Isometric architectural blueprint schematic on the right ~62% of the card
     c.saveState()
     clip = c.beginPath()
     clip.rect(bx, by, bw, bh)
     c.clipPath(clip, stroke=0, fill=0)
-
-    art_h = (TRIM_H - 14.0) + (BLEED if with_bleed else 0)
-    art_w = art_h * (1530.0 / 1520.0)
-    art_x = ox + TRIM_W - art_w + (BLEED if with_bleed else 0) + 12.0
-    art_y = oy + 14.0
-    c.drawImage(get_front_hero_reader(), art_x, art_y, width=art_w, height=art_h, mask="auto")
+    reader, aspect = get_front_navy_reader()
+    art_h = bh
+    art_w = art_h * aspect
+    art_x = (bx + bw) - art_w
+    art_y = by
+    c.drawImage(reader, art_x, art_y, width=art_w, height=art_h, mask="auto")
     c.restoreState()
 
-    # Centered stacked Kyron Engineering lockup in the left white zone above footer
-    body_bottom = oy + 15.4
-    lockup_cy = body_bottom + (oy + TRIM_H - body_bottom) / 2.0
-    draw_stacked_wordmark(c, ox + 72.0, lockup_cy, mark_size=26.0, font_size=10.5, gap=8.5, dark_bg=False)
+    # Top-left wordmark (white/teal K-mark + Kyron Engineering)
+    mark_size = 17.0
+    mark_y = oy + TRIM_H - SAFE - mark_size
+    draw_wordmark(c, ox + SAFE, mark_y, mark_size=mark_size, dark_bg=True)
 
-    # Bottom Deep Navy Footer Band (14 pt inside trim + bleed below)
-    footer_top = oy + 14.0
-    c.saveState()
-    c.setFillColor(NAVY_DEEP)
-    c.rect(bx, by, bw, footer_top - by, stroke=0, fill=1)
-    c.setFillColor(TEAL)
-    c.rect(bx, footer_top, bw, 1.4, stroke=0, fill=1)
-    c.restoreState()
-
+    # Bottom-left Pillar Signature
     draw_tracked_string(
         c,
-        ox + TRIM_W - SAFE,
-        oy + 5.2,
-        "kyronengineering.com",
-        FONTS["mono"],
-        5.1,
-        ON_DARK_BODY,
-        tracking=0.1,
-        align="right",
+        ox + SAFE,
+        oy + SAFE + 1.0,
+        "WE BUILD  ·  WE TEACH  ·  YOU OWN.",
+        FONTS["mono_med"],
+        4.7,
+        TEAL,
+        tracking=0.45,
+        align="left",
     )
 
 
 def build_vcard(founder):
-    """Build valid vCard 3.0 payload for the founder's QR code."""
+    """Build compact valid vCard 3.0 payload for crisp QR scanning."""
+    linkedin = founder["linkedin_url"].rstrip("/")
     return "\n".join(
         [
             "BEGIN:VCARD",
@@ -352,8 +345,8 @@ def build_vcard(founder):
             f"TITLE:{founder['role']}",
             f"TEL;TYPE=CELL:{founder['phone']}",
             f"EMAIL;TYPE=WORK:{founder['email']}",
-            "URL:https://www.kyronengineering.com",
-            f"X-SOCIALPROFILE;type=linkedin:{founder['linkedin_url']}",
+            "URL:https://kyronengineering.com",
+            f"X-SOCIALPROFILE;type=linkedin:{linkedin}",
             "END:VCARD",
         ]
     )
@@ -368,9 +361,9 @@ def draw_qr_box(c, x, y, box_size, qr_size, vcard):
     c.rect(x, y, box_size, box_size, stroke=1, fill=1)
     c.restoreState()
 
-    draw_corners(c, x, y, box_size, box_size, size=4.0, color=NAVY, lw=0.9)
+    draw_corners(c, x, y, box_size, box_size, size=4.0, color=NAVY, lw=0.85)
 
-    qr = QrCodeWidget(vcard, barFillColor=NAVY, barBorder=0, barLevel="M")
+    qr = QrCodeWidget(vcard, barFillColor=NAVY, barBorder=0, barLevel="L")
     bounds = qr.getBounds()
     bw = bounds[2] - bounds[0]
     bh = bounds[3] - bounds[1]
@@ -380,8 +373,44 @@ def draw_qr_box(c, x, y, box_size, qr_size, vcard):
     renderPDF.draw(d, c, x + pad, y + pad)
 
 
+def draw_vector_grid(c, bx, by, bw, bh, cx, cy, step=7.5 * mm):
+    """Draw a subtle full-bleed 30-degree isometric vector drafting grid centered on (cx, cy)."""
+    c.saveState()
+    clip = c.beginPath()
+    clip.rect(bx, by, bw, bh)
+    c.clipPath(clip, stroke=0, fill=0)
+
+    c.setStrokeColor(GRID_LINE)
+    c.setLineWidth(0.25)
+
+    slope = math.tan(math.radians(30.0))
+    dx = step * math.cos(math.radians(30.0))
+
+    # Vertical lines aligned to isometric diamond intersections
+    x = cx
+    while x <= bx + bw:
+        c.line(x, by, x, by + bh)
+        x += dx
+    x = cx - dx
+    while x >= bx:
+        c.line(x, by, x, by + bh)
+        x -= dx
+
+    # +30° and -30° isometric lines
+    x0 = bx
+    x1 = bx + bw
+    y_span = bh + slope * bw
+    n_max = int(math.ceil(y_span / step)) + 2
+    for n in range(-n_max, n_max + 1):
+        yc = cy + n * step
+        c.line(x0, yc + slope * (x0 - cx), x1, yc + slope * (x1 - cx))
+        c.line(x0, yc - slope * (x0 - cx), x1, yc - slope * (x1 - cx))
+
+    c.restoreState()
+
+
 def draw_card_back(c, ox, oy, founder, with_bleed=False):
-    """Back Face: Subtle Blueprint Paper (#f5f8fd) Contact Side."""
+    """Back Face: Crisp Blueprint Paper (#f5f8fd) Contact Side with Vector Drafting Grid."""
     bx = ox - BLEED if with_bleed else ox
     by = oy - BLEED if with_bleed else oy
     bw = TRIM_W + (2 * BLEED if with_bleed else 0)
@@ -393,60 +422,49 @@ def draw_card_back(c, ox, oy, founder, with_bleed=False):
     c.rect(bx, by, bw, bh, stroke=0, fill=1)
     c.restoreState()
 
-    # Subtle isometric blueprint grid texture clipped to card box
-    c.saveState()
-    clip = c.beginPath()
-    clip.rect(bx, by, bw, bh)
-    c.clipPath(clip, stroke=0, fill=0)
-    grid_h = bw * (600.0 / 1530.0)
-    c.drawImage(get_back_grid_reader(), bx, by + (bh - grid_h) * 0.5, width=bw, height=grid_h, mask="auto")
-    c.restoreState()
-
-    # Full-bleed top edge bar: 72% NAVY_DEEP, 28% TEAL
-    bar_h = 1.8 + (BLEED if with_bleed else 0)
-    bar_y = oy + TRIM_H - 1.8
-    split_x = ox + TRIM_W * 0.72
-    c.saveState()
-    c.setFillColor(NAVY_DEEP)
-    c.rect(bx, bar_y, split_x - bx, bar_h, stroke=0, fill=1)
-    c.setFillColor(TEAL)
-    c.rect(split_x, bar_y, (bx + bw) - split_x, bar_h, stroke=0, fill=1)
-    c.restoreState()
+    # Subtle full-bleed 30° isometric vector drafting grid (zero raster seams or stray marks)
+    draw_vector_grid(c, bx, by, bw, bh, ox + TRIM_W / 2.0, oy + TRIM_H / 2.0, step=7.5 * mm)
 
     # Top row: Founder name & role (left) + K-mark (right)
-    y_name = oy + TRIM_H - SAFE - 12.0
-    y_role = y_name - 15.0
+    y_name = oy + TRIM_H - SAFE - 11.5
+    y_role = y_name - 12.5
 
     c.saveState()
     c.setFont(FONTS["sans_bold"], 13.5)
     c.setFillColor(NAVY)
     c.drawString(ox + SAFE, y_name, founder["name"])
 
-    c.setFont(FONTS["sans_semi"], 7.5)
+    c.setFont(FONTS["sans_semi"], 7.4)
     c.setFillColor(TEAL_DARK)
     c.drawString(ox + SAFE, y_role, founder["role"])
     c.restoreState()
 
     # K-mark top-aligned with name cap height
-    draw_k_mark(c, ox + TRIM_W - SAFE - 15.0, y_name - 3.0, size=15.0, dark_bg=False)
+    draw_k_mark(c, ox + TRIM_W - SAFE - 14.5, y_name - 2.5, size=14.5, dark_bg=False)
 
-    # Horizontal divider spanning left contact column
-    y_div = y_role - 9.5
+    # QR box geometry (bottom-right)
+    qr_box_size = 56.0
+    qr_size = 48.0
+    qr_x = ox + TRIM_W - SAFE - qr_box_size
+
+    # Editorial precision divider: 20pt teal cap + hairline spanning left column
+    y_div = y_role - 9.0
+    div_end_x = qr_x - 12.0
     c.saveState()
+    c.setStrokeColor(TEAL)
+    c.setLineWidth(1.2)
+    c.line(ox + SAFE, y_div, ox + SAFE + 20.0, y_div)
     c.setStrokeColor(LINE)
     c.setLineWidth(0.5)
-    c.line(ox + SAFE, y_div, ox + SAFE + 144.0, y_div)
+    c.line(ox + SAFE + 20.0, y_div, div_end_x, y_div)
     c.restoreState()
 
-    # Contact block geometry & vertical center (4 rows, 13.5 pt pitch)
-    y_row0 = y_div - 16.5
-    y_row3 = y_row0 - 3 * 13.5
-    contact_cy = (y_row3 + (y_row0 + 5.1)) / 2.0
+    # Contact block geometry & vertical center (4 rows, 12.8 pt pitch)
+    y_row0 = y_div - 15.7
+    y_row3 = y_row0 - 3 * 12.8
+    contact_cy = (y_row3 + (y_row0 + 5.0)) / 2.0
 
     # Bottom-right QR block vertically centered with the 4 contact rows
-    qr_box_size = 56.0
-    qr_size = 50.0
-    qr_x = ox + TRIM_W - SAFE - qr_box_size
     qr_label_gap = 8.0
     qr_label_y = contact_cy - (qr_box_size + qr_label_gap) / 2.0
     qr_y = qr_label_y + qr_label_gap
@@ -458,13 +476,13 @@ def draw_card_back(c, ox, oy, founder, with_bleed=False):
         qr_label_y,
         "SAVE CONTACT",
         FONTS["mono_med"],
-        4.7,
+        4.5,
         GREY,
-        tracking=0.3,
+        tracking=0.45,
         align="center",
     )
 
-    # Contact block (4 rows, 13.5 pt pitch)
+    # Contact block (4 rows, 12.8 pt pitch)
     rows = [
         ("MAIL", founder["email"], FONTS["sans_med"]),
         ("TEL", founder["phone"], FONTS["sans_med"]),
@@ -472,22 +490,29 @@ def draw_card_back(c, ox, oy, founder, with_bleed=False):
         ("IN", founder["linkedin_display"], FONTS["sans"]),
     ]
     label_x = ox + SAFE
-    val_x = ox + SAFE + 21.0
+    val_x = ox + SAFE + 21.5
     max_val_w = qr_x - val_x - 12.0
 
     for idx, (label, val, val_font) in enumerate(rows):
-        ry = y_row0 - idx * 13.5
-        val_w = c.stringWidth(val, val_font, 7.1)
+        ry = y_row0 - idx * 12.8
+        val_w = c.stringWidth(val, val_font, 7.0)
         if val_w > max_val_w:
             raise ValueError(
                 f"Contact row '{val}' ({val_w:.1f} pt) exceeds available width ({max_val_w:.1f} pt)"
             )
+        draw_tracked_string(
+            c,
+            label_x,
+            ry + 0.4,
+            label,
+            FONTS["mono_bold"],
+            5.2,
+            GREY_MUTED,
+            tracking=0.3,
+            align="left",
+        )
         c.saveState()
-        c.setFont(FONTS["mono_bold"], 5.4)
-        c.setFillColor(GREY_MUTED)
-        c.drawString(label_x, ry + 0.4, label)
-
-        c.setFont(val_font, 7.1)
+        c.setFont(val_font, 7.0)
         c.setFillColor(SLATE)
         c.drawString(val_x, ry, val)
         c.restoreState()

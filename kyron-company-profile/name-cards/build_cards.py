@@ -318,16 +318,27 @@ def draw_card_front(c, ox, oy, with_bleed=False):
     mark_y = oy + TRIM_H - SAFE - mark_size
     draw_wordmark(c, ox + SAFE, mark_y, mark_size=mark_size, dark_bg=True)
 
-    # Bottom-left Pillar Signature
+    # Bottom-left Pillar Signature + website URL
     draw_tracked_string(
         c,
         ox + SAFE,
-        oy + SAFE + 1.0,
+        oy + SAFE + 8.5,
         "WE BUILD  ·  WE TEACH  ·  YOU OWN.",
         FONTS["mono_med"],
         4.7,
         TEAL,
         tracking=0.45,
+        align="left",
+    )
+    draw_tracked_string(
+        c,
+        ox + SAFE,
+        oy + SAFE + 0.5,
+        "www.kyronengineering.com",
+        FONTS["mono_med"],
+        4.2,
+        WHITE,
+        tracking=0.4,
         align="left",
     )
 

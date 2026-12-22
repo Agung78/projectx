@@ -20,7 +20,7 @@ from reportlab.platypus import Paragraph
 
 # Paths
 OUT_DIR = Path(__file__).resolve().parent
-PROFILE_DIR = Path("/Users/heyrcg/Documents/Works/self/projectx/kyron-company-profile")
+PROFILE_DIR = OUT_DIR.parents[1] / "kyron-company-profile"
 ASSETS_DIR = PROFILE_DIR / "assets"
 FONTS_DIR = PROFILE_DIR / "fonts"
 OUT_PDF = OUT_DIR / "Kyron_Indonesia_PJP_EMoney_EA_Blueprint_2026.pdf"
@@ -537,7 +537,7 @@ def build_page_2(c):
 
     h1 = draw_para(
         c,
-        "Your client already holds a <b>Bank Indonesia PJP (Penyedia Jasa Pembayaran) e-money license</b> and needs a partner to build and manage the platform from scratch. Under Bank Indonesia regulations, a PJP licensee cannot outsource away accountability for its core payment ledger, 1:1 float reconciliation, audit trails, security, or disaster recovery.",
+        "You already hold a <b>Bank Indonesia PJP (Penyedia Jasa Pembayaran) Category 1 e-money license</b> and need an engineering partner to build and operate the platform from scratch. Under Bank Indonesia regulations, a PJP licensee cannot outsource away accountability for its core payment ledger, 1:1 Dana Float reconciliation, audit trails, security, or disaster recovery.",
         ST["lead"], MARGIN_X, y_cur, left_w
     )
     h2 = draw_para(
@@ -555,7 +555,7 @@ def build_page_2(c):
 
     bx, by = right_x + 14, y_cur - 16
     facts = [
-        ("LICENSEE CONTEXT", "BI PJP e-money holder, greenfield build (no existing apps or core infrastructure)."),
+        ("LICENSEE CONTEXT", "BI PJP Category 1 e-money holder, greenfield build (no existing apps or core infra)."),
         ("RECOMMENDED APPROACH", "Approach A: Modular Custom Core + Local Regulated Rail Adapters."),
         ("STANDARDS ALIGNMENT", "ArchiMate 3.x · C4 Model + Structurizr DSL · arc42 (ESSENTIAL) · MADR ADRs."),
     ]
@@ -615,7 +615,7 @@ def build_page_2(c):
     y_cur -= 19
 
     phases = [
-        ("Phase 0 · Discovery", "2–4 weeks. BI license & PJP category review, partner readiness, target C4/arc42 blueprint, ADR sign-off, costed roadmap.", "Client owns full EA blueprint & signed-off ADRs."),
+        ("Phase 0 · Discovery", "2–4 weeks. BI PJP Cat-1 scope & PSP tier review, partner readiness, target C4/arc42 blueprint, ADR sign-off, costed roadmap.", "Client owns full EA blueprint & signed-off ADRs."),
         ("Phase 1 · Core MVP", "Mobile app, API gateway, e-KYC, immutable double-entry ledger, Escrow VA top-up, P2P transfers, ops portal, observability.", "1:1 float reconciliation proven in staging + clean pen-test."),
         ("Phase 2 · Rails & Ops", "QRIS / ASPI switching, BI-FAST, SNAP BI open APIs, AML/risk engine, automated 3-way recon, BI & PPATK reporting.", "Bank/switch certification & BI readiness review passed."),
         ("Phase 3 · Handover", "Load testing, Multi-AZ failover/DR drill, ISO 27001 evidence, runbooks, progressive training of client engineering team.", "Transfer checklist 100% signed; team runs DR solo."),
@@ -634,7 +634,7 @@ def build_page_2(c):
     draw_panel(c, MARGIN_X, y_cur - 34, CONTENT_W, 34, fill=BLUE_SOFT, border=colors.HexColor("#c7d9f8"), lw=0.6)
     draw_para(
         c,
-        "<b>Pre-Discovery Baseline:</b> All architectural decisions in this blueprint are marked <b>PROPOSED</b>. Final PJP category (1/2/3), banking/switching partners, and peak TPS targets will be confirmed during Phase 0 Discovery before locking build estimates.",
+        "<b>Pre-Discovery Baseline:</b> All architectural decisions in this blueprint are marked <b>PROPOSED</b>. Permitted PJP Cat-1 sub-activities, PSP tier, banking/rail partners, and peak TPS targets will be locked in Phase 0 Discovery.",
         ST["body_xs"], MARGIN_X + 12, y_cur - 8, CONTENT_W - 24
     )
     c.showPage()
@@ -657,13 +657,16 @@ def build_page_3(c):
     # Native Vector ArchiMate 5-Layer Diagram
     layers = [
         ("MOTIVATION", colors.HexColor("#f3effa"), colors.HexColor("#d3c4ec"), colors.HexColor("#5b3a8c"),
-         ["BI PJP Compliance & 1:1 Float", "Full Client IP Ownership", "Indonesia Data Residency & HA"], "influences"),
+         ["BI PJP Compliance & 1:1 Float", "Full Client IP Ownership", "Indonesia Data Residency & HA"], "realized by"),
         ("CAPABILITIES", colors.HexColor("#fff6e8"), colors.HexColor("#f1d8ad"), colors.HexColor("#9a5b00"),
          ["Onboarding & e-KYC", "Wallet Mgmt", "Ledger & Float", "Payments / QRIS", "Risk, AML & Recon", "Reg Reporting", "Ops & Transfer"], "realized by"),
         ("BUSINESS", colors.HexColor("#fefbe8"), colors.HexColor("#ebe09e"), colors.HexColor("#7a6800"),
          ["Verify Identity & Tier", "Execute Top-Up / P2P / QRIS", "Reconcile Float & Settle", "File BI & PPATK Reports"], "served by"),
         ("APPLICATION", colors.HexColor("#edf3fe"), colors.HexColor("#bdd2f6"), BLUE,
-         ["mobile-app", "backoffice", "api-gateway", "identity-kyc", "wallet-orch", "core-ledger", "rail-hub", "risk-recon", "reg-report"], "served by"),
+         [
+             ["mobile-app", "backoffice-portal", "api-gateway", "identity-kyc", "wallet-orchestrator"],
+             ["core-ledger", "rail-adapter-hub", "risk-recon-engine", "reg-reporting"],
+         ], "served by"),
         ("TECHNOLOGY", colors.HexColor("#eafaf6"), colors.HexColor("#a9e3d4"), TEAL_DARK,
          ["PostgreSQL Multi-AZ", "Event Bus (Kafka/NATS)", "Redis Cache", "Observability & WORM Logs", "Jakarta Cloud Region"], None),
     ]
@@ -672,36 +675,58 @@ def build_page_3(c):
     inner_x = MARGIN_X + label_w + 8
     inner_w = CONTENT_W - label_w - 16
     layer_h = 46
-    gap_y = 13
+    gap_y = 11
 
     for li, (lname, bg, border, fg, items, rel_label) in enumerate(layers):
-        ly_bot = y_cur - layer_h
-        draw_panel(c, MARGIN_X, ly_bot, CONTENT_W, layer_h, fill=bg, border=border, lw=0.7)
+        is_multi = isinstance(items[0], list)
+        cur_layer_h = 64 if is_multi else layer_h
+        ly_bot = y_cur - cur_layer_h
+        draw_panel(c, MARGIN_X, ly_bot, CONTENT_W, cur_layer_h, fill=bg, border=border, lw=0.7)
         # Left vertical layer tab
         c.saveState()
         c.setFillColor(fg)
-        c.rect(MARGIN_X, ly_bot, 3.2, layer_h, stroke=0, fill=1)
+        c.rect(MARGIN_X, ly_bot, 3.2, cur_layer_h, stroke=0, fill=1)
         c.setFont(FONTS["mono_bold"], 6.1)
-        c.drawString(MARGIN_X + 9, ly_bot + layer_h / 2.0 - 2.0, lname)
+        c.drawString(MARGIN_X + 9, ly_bot + cur_layer_h / 2.0 - 2.0, lname)
         c.restoreState()
 
-        # Boxes inside layer
-        n = len(items)
-        box_gap = 4.5
-        bw = (inner_w - (n - 1) * box_gap) / float(n)
-        bh = 28
-        by = ly_bot + (layer_h - bh) / 2.0
-        for j, text in enumerate(items):
-            bx = inner_x + j * (bw + box_gap)
-            draw_panel(c, bx, by, bw, bh, fill=WHITE, border=border, lw=0.6, radius=2)
-            st_lbl = ParagraphStyle(
-                f"am_{li}_{j}", fontName=FONTS["sans_semi"],
-                fontSize=5.8 if n >= 9 else 6.4 if n >= 7 else 6.9,
-                leading=7.4, textColor=NAVY, alignment=1
-            )
-            p = Paragraph(text, st_lbl)
-            _, ph = p.wrapOn(c, bw - 4, bh)
-            p.drawOn(c, bx + 2, by + (bh - ph) / 2.0)
+        # Boxes inside layer (single row or 2-row grid for canonical Application slugs)
+        if is_multi:
+            bh = 22
+            row_gap = 5
+            for ri, row_items in enumerate(items):
+                n = len(row_items)
+                box_gap = 5.0
+                bw = (inner_w - (n - 1) * box_gap) / float(n)
+                by = ly_bot + 7.5 + (bh + row_gap if ri == 0 else 0)
+                for j, text in enumerate(row_items):
+                    bx = inner_x + j * (bw + box_gap)
+                    draw_panel(c, bx, by, bw, bh, fill=WHITE, border=border, lw=0.6, radius=2)
+                    st_lbl = ParagraphStyle(
+                        f"am_{li}_{ri}_{j}", fontName=FONTS["mono_bold"],
+                        fontSize=5.9 if len(text) > 16 else 6.2,
+                        leading=7.2, textColor=NAVY, alignment=1
+                    )
+                    p = Paragraph(text, st_lbl)
+                    _, ph = p.wrapOn(c, bw - 3, bh)
+                    p.drawOn(c, bx + 1.5, by + (bh - ph) / 2.0)
+        else:
+            n = len(items)
+            box_gap = 4.5
+            bw = (inner_w - (n - 1) * box_gap) / float(n)
+            bh = 28
+            by = ly_bot + (cur_layer_h - bh) / 2.0
+            for j, text in enumerate(items):
+                bx = inner_x + j * (bw + box_gap)
+                draw_panel(c, bx, by, bw, bh, fill=WHITE, border=border, lw=0.6, radius=2)
+                st_lbl = ParagraphStyle(
+                    f"am_{li}_{j}", fontName=FONTS["sans_semi"],
+                    fontSize=6.4 if n >= 7 else 6.9,
+                    leading=7.4, textColor=NAVY, alignment=1
+                )
+                p = Paragraph(text, st_lbl)
+                _, ph = p.wrapOn(c, bw - 4, bh)
+                p.drawOn(c, bx + 2, by + (bh - ph) / 2.0)
 
         # Connector between layers
         if rel_label:
@@ -793,12 +818,12 @@ def build_page_4(c):
         ("Ops & Compliance", "Recon, KYC, AML & reports", "SSO + MFA"),
     ]
     ax = MARGIN_X + 14
-    aw, ah = 112, 54
+    aw, ah = 104, 54
     ay_positions = [diag_bot + 194, diag_bot + 114, diag_bot + 34]
 
     # Center: Main System
-    sx = MARGIN_X + 186
-    sw, sh = 128, 118
+    sx = MARGIN_X + 174
+    sw, sh = 122, 118
     sy = diag_bot + (diag_h - sh) / 2.0 - 4
     draw_panel(c, sx, sy, sw, sh, fill=NAVY, border=NAVY_DEEP, lw=1.0, radius=4)
     c.saveState()
@@ -850,8 +875,8 @@ def build_page_4(c):
         ("BI & PPATK Gateways", "Periodic & SAR filings", "Secure Portal"),
         ("Notification Providers", "OTP, SMS & push", "REST / HTTPS"),
     ]
-    ex = MARGIN_X + CONTENT_W - 134
-    ew, eh = 120, 34
+    ex = MARGIN_X + CONTENT_W - 128
+    ew, eh = 114, 34
     e_gap = 6
     e_top = diag_bot + diag_h - 32
     for i, (title, desc, proto) in enumerate(exts):
@@ -885,9 +910,9 @@ def build_page_4(c):
     y_cur = draw_subhead(c, "Regulatory & architectural constraints (arc42 §2)", y_cur) - 12
     cw = (CONTENT_W - 20) / 2.0
     constraints = [
-        ("BI PBI 23/6/PBI/2021 (PJP Framework)", "Governs Category 1/2/3 scope, operational accountability, IT risk, and outsourcing controls. The licensee remains liable for core systems."),
-        ("PP 71/2019 (Indonesia Data Residency)", "Primary production databases, replicas, and backups holding Indonesian customer data must reside inside Indonesia."),
-        ("1:1 Float / Escrow Backing Rule", "Every rupiah of outstanding e-money balance must be backed 1:1 in an approved Escrow Bank float account and reconciled daily."),
+        ("BI PBI 23/6/PBI/2021 (PJP Category 1)", "Governs Category 1 e-money issuance, PSP tiering, IT risk, third-party IT reporting, and BI right-to-audit accountability."),
+        ("PP 71/2019 & UU PDP No. 27/2022", "Production data and backups stay inside Indonesia (PP 71/2019), with e-KYC consent, PII encryption, and 3×24h breach controls (UU PDP)."),
+        ("1:1 Dana Float & KBMI 4 Backing", "100% of user and unsettled merchant float is segregated (<font name='JetBrains-Regular'>≥</font>30% KBMI 4 bank giro, <font name='JetBrains-Regular'>≤</font>70% BI/SBN liquid assets) and reconciled daily."),
         ("National Payment Rail Standards", "SNAP BI for open APIs, QRIS / ASPI specifications for QR payments, and BI-FAST for real-time interbank transfers."),
         ("PPATK AML / CFT Obligations", "Electronic KYC (Dukcapil NIK check), sanctions/PEP screening, suspicious-transaction monitoring, and timely SAR filings."),
         ("ISO 27001 & No-Lock-In Standard", "TLS 1.3, encryption at rest, RBAC/MFA, immutable audit logs, standard tech stack, and full client ownership of code and cloud."),
@@ -943,22 +968,22 @@ def build_page_5(c):
             ("Core Ledger Service", "Backend Service", "Append-only DR/CR journal API"),
             ("Rail Adapter Hub", "Backend Service", "VA, BI-FAST, QRIS & SNAP adapters"),
         ]),
-        ("COMPLIANCE & OBSERVABILITY", WHITE, LINE_STRONG, TEAL_DARK, [
-            ("Risk, AML & Recon Engine", "Worker / Service", "Velocity rules, AML & 3-way recon"),
-            ("Regulatory Reporting", "Worker / Service", "BI periodic & PPATK SAR exports"),
-            ("Observability & Audit", "OTel / Prometheus / Grafana", "Traces, alerts & immutable logs"),
-        ]),
         ("DATA & MESSAGING LAYER", TEAL_SOFT, colors.HexColor("#9bdccb"), TEAL_DARK, [
             ("Core Database", "PostgreSQL Multi-AZ", "Isolated ledger & app schemas"),
             ("Event Bus", "Kafka / NATS JetStream", "Durable async tx & ledger events"),
             ("Cache & Idempotency", "Redis", "Idempotency locks & rate limits"),
+        ]),
+        ("COMPLIANCE & OBSERVABILITY", WHITE, LINE_STRONG, TEAL_DARK, [
+            ("Risk, AML & Recon Engine", "Worker / Service", "Velocity rules, AML & 3-way recon"),
+            ("Regulatory Reporting", "Worker / Service", "BI periodic & PPATK SAR exports"),
+            ("Observability & Audit", "OTel / Prometheus / Grafana", "Traces, alerts & immutable logs"),
         ]),
     ]
 
     pad_x = 12
     tier_w = CONTENT_W - 2 * pad_x
     ty_top = y_cur - 26
-    tier_heights = [76, 86, 76, 72]
+    tier_heights = [76, 86, 72, 76]
     tier_gap = 12
 
     for ti, ((tname, tbg, tborder, taccent, boxes), th) in enumerate(zip(tiers, tier_heights)):
@@ -1011,7 +1036,7 @@ def build_page_5(c):
         ("<b>Immutable double-entry accounting.</b>", "Balances are never overwritten. Every rupiah movement creates balanced DR/CR journal lines with idempotency keys."),
     ]
     right_items = [
-        ("<b>Transactional outbox + event bus.</b>", "Ledger commits and domain events stay consistent; risk, AML, notifications, and reporting consume asynchronously."),
+        ("<b>Transactional outbox + event bus.</b>", "Ledger journal commits and outbox events share one ACID transaction; risk, AML, recon, and reporting consume asynchronously."),
         ("<b>Standard, hireable technology.</b>", "PostgreSQL, Redis, Kafka/NATS, Kong/Envoy, OpenTelemetry, Flutter/RN, and React — no niche runtime lock-in."),
     ]
     for col_i, items in enumerate((left_items, right_items)):
@@ -1095,11 +1120,11 @@ def build_page_6(c):
         [
             ("01", "Escrow Bank", "User pays VA; bank sends signed webhook + bankRef"),
             ("02", "API GW & Rail Hub", "Verify HMAC/mTLS signature; normalize event"),
-            ("03", "Redis Idempotency", "Lock on bankRef; duplicates return 200 OK"),
-            ("04", "Core Ledger", "Atomic DR EscrowFloat / CR UserWallet"),
-            ("05", "Event Bus & Recon", "Publish WalletCredited; match vs. bank feed"),
+            ("03", "Idempotency Guard", "Redis mutex + DB UNIQUE(bankRef); dups 200 OK"),
+            ("04", "Ledger + Outbox", "Atomic DR EscrowFloat / CR UserWallet + outbox"),
+            ("05", "Event Bus & Recon", "Relay WalletCredited; match vs. float bank feed"),
         ],
-        "<b>Invariant:</b> Concurrent or replayed VA webhooks produce exactly <b>one</b> committed journal entry and zero duplicate wallet credits."
+        "<b>Invariant:</b> PostgreSQL unique key + transactional outbox guarantee exactly <b>one</b> journal entry and event even if webhooks replay or Redis evicts."
     ) - 14
 
     # Flow 2: QRIS Payment
@@ -1218,7 +1243,7 @@ def build_page_7(c):
         (
             "ADR-0003", "Host production on an Indonesia cloud region with Multi-AZ & DR",
             "PROPOSED  ·  2026-12-22",
-            "Select hosting that meets PP 71/2019 & BI data-residency expectations while avoiding months of physical data-center procurement.",
+            "Select hosting that meets PP 71/2019, UU PDP (Law 27/2022), and BI data-residency & audit rules without slow DC procurement.",
             "<b>Option 1 — Public Cloud Indonesia Region (AWS Jakarta ap-southeast-3 or GCP Jakarta asia-southeast2) (Chosen).</b> Client-owned cloud account provisioned via Terraform/IaC with Multi-AZ & cross-AZ backups inside Indonesia.",
             "<b>Option 2 — Singapore Region (Rejected):</b> Fails Indonesia primary data-residency expectations.  <b>Option 3 — On-Prem Colocation DC + DRC (Deferred):</b> High upfront CapEx & slow procurement for a greenfield launch.",
             "Verify exact managed-service SKU availability and unit pricing in Jakarta region during Discovery."
@@ -1309,7 +1334,7 @@ def build_page_8(c):
 
     qas = [
         ("QA-1", "Ledger Integrity", "Concurrent duplicate VA webhook arrives <font name='JetBrains-Regular'>→</font> system locks on bankRef and returns idempotent 200 OK <font name='JetBrains-Regular'>→</font> <b>0 duplicate credits</b>."),
-        ("QA-2", "Float Accuracy", "Daily T+1 recon compares SUM(user wallets + fees + pending) vs. Escrow Bank statement <font name='JetBrains-Regular'>→</font> <b>Rp 0 variance</b> or P1 alert in <b>< 5 min</b>."),
+        ("QA-2", "Float Accuracy", "Daily T+1 recon compares SUM(user wallets + merchant payable + pending) vs. KBMI 4 Float Giro <font name='JetBrains-Regular'>→</font> <b>Rp 0 variance</b> or P1 alert in <b>< 5 min</b>."),
         ("QA-3", "Payment Latency", "Internal P2P transfer submitted at target peak TPS (TBD in Discovery) <font name='JetBrains-Regular'>→</font> <b>p95 < 500 ms</b>, p99 < 1,000 ms."),
         ("QA-4", "Disaster Recovery", "Primary AZ hosting core-db fails under load <font name='JetBrains-Regular'>→</font> standby promotes automatically <font name='JetBrains-Regular'>→</font> <b>RTO < 60 min</b>, RPO < 5 min (0 lost entries)."),
         ("QA-5", "Auditability", "BI auditor requests history of a disputed tx <font name='JetBrains-Regular'>→</font> ops searches correlationId in portal <font name='JetBrains-Regular'>→</font> full trace returned in <b>< 2 min</b>."),
@@ -1328,7 +1353,7 @@ def build_page_8(c):
     # Risks & Mitigations
     y_cur = draw_subhead(c, "Pre-Discovery risks & mitigations", y_cur) - 10
     risks = [
-        ("HIGH", RED_SOFT, RED_DARK, "PJP category & license conditions unconfirmed", "Hold Phase 1 scope lock until BI license letter is reviewed in Discovery Week 1."),
+        ("HIGH", RED_SOFT, RED_DARK, "PJP Cat-1 sub-scope & BI audit gates unconfirmed", "Hold Phase 1 scope lock until BI Cat-1 license letter & CISS gates are reviewed in Week 1."),
         ("HIGH", RED_SOFT, RED_DARK, "Bank & QRIS switch certification lead times", "Decouple rails in rail-adapter-hub; use mock/sandbox adapters so core build proceeds in parallel."),
         ("HIGH", RED_SOFT, RED_DARK, "Unknown / timeout payment rail states", "Never auto-refund on timeout; move funds to ClearingPending until inquiry API or T+1 recon resolves."),
         ("MED", AMBER_SOFT, AMBER_DARK, "Hot-account contention at hyper-scale TPS", "Abstract ledger behind core-ledger API; benchmark in Phase 1; TigerBeetle/Formance option documented."),
@@ -1436,7 +1461,7 @@ def build_page_9(c):
 
     # Step Descriptions
     step_cols = [
-        ("01 · Understand", "Review BI license letter & PJP category, map product goals, audit bank/rail partner contracts, identify compliance gaps."),
+        ("01 · Understand", "Review BI PJP Cat-1 license & PSP tier, map product goals, audit KBMI 4 bank/rail contracts, check UU PDP & compliance gaps."),
         ("02 · Prioritise", "Rank security & delivery risks, separate Day-1 MVP from Phase 2+, run build-vs-buy ADR checkpoints (ledger & e-KYC)."),
         ("03 · Delivery Plan", "Finalize target C4 & deployment architecture, estimate phase timelines, cloud BOM & team size, define transfer checklist."),
     ]
@@ -1475,12 +1500,12 @@ def build_page_9(c):
     ch = 148
     groups = [
         ("A", "License & Regulatory Scope", [
-            "Exact PJP category (1, 2, or 3) & permitted activities",
-            "BI license conditions, pilot caps, or go-live deadlines",
+            "Permitted PJP Cat-1 activities (e-money, QRIS acquiring, remittance)",
+            "PSP tier (PSPU/PSPK), BI pilot caps, CISS audit & go-live deadlines",
             "Server-based only vs. chip/card-based e-money",
             "Open-loop vs. closed-loop spending scope on Day 1",
             "Unregistered vs. registered wallet tiers & balance limits",
-            "ISO 27001, MLRO/Compliance Officer & audit firm status",
+            "ISO 27001, UU PDP privacy/DPO controls & MLRO/Compliance Officer",
         ]),
         ("B", "Product & Market Scope", [
             "Primary Day-1 user segment (retail, SME, corporate)",
@@ -1491,7 +1516,7 @@ def build_page_9(c):
             "Android-first vs. simultaneous iOS + Android launch",
         ]),
         ("C", "Banking & Local Rail Partners", [
-            "Sponsor / Escrow Bank status for 1:1 float & VA",
+            "KBMI 4 Sponsor / Escrow Bank status for 1:1 Dana Float & VA",
             "QRIS / ASPI switching partner(s) selected or pending",
             "e-KYC & Dukcapil verification vendor (OCR / liveness)",
             "AML / CFT, PEP & sanctions screening provider",

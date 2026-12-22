@@ -11,7 +11,7 @@ Before committing to a multi-month build, Kyron delivers a fixed-scope **Discove
 
 | Step | Duration | Activities | Client-Owned Output |
 |---|---|---|---|
-| **01. Understand** | Week 1 | Review BI license letter & PJP category, map product goals, audit banking/rail partner contracts, identify regulatory & operational gaps. | Current-state & stakeholder map, partner readiness matrix |
+| **01. Understand** | Week 1 | Review BI PJP Category 1 license letter & PSP classification, map product goals, audit KBMI 4 escrow/rail partner contracts, identify BI & UU PDP compliance gaps. | Current-state & stakeholder map, partner readiness matrix |
 | **02. Prioritise** | Week 2 | Rank security, compliance, and delivery risks; separate Day-1 MVP capabilities from Phase 2+; run build-vs-buy ADR checkpoints (e.g., ledger & e-KYC). | Prioritized scope backlog, risk register, signed-off ADRs |
 | **03. Delivery Plan** | Week 3–4 | Finalize target C4 & deployment architecture, estimate phase timelines/cloud costs/team size, define SLA & ownership-transfer checklist. | Costed phased roadmap, arc42 baseline, contract-ready transfer checklist |
 
@@ -22,12 +22,12 @@ Before committing to a multi-month build, Kyron delivers a fixed-scope **Discove
 > **Status Key:** `[ ]` Open question to ask client · Mark answers directly during Discovery and update `architecture/02-arc42-system-architecture.md` (§2, §10, §11).
 
 ### A. License & Regulatory Scope
-- [ ] What exact **PJP license category** (Category 1, 2, or 3) and permitted activities are written in the Bank Indonesia license letter?
-- [ ] Are there any **BI license conditions, go-live deadlines, or phased approval milestones** (e.g., pilot caps, security assessment dates)?
+- [ ] Which **PJP Category 1 sub-activities** are authorized in the Bank Indonesia license letter (*Penatausahaan Sumber Dana* / e-money issuance only, or bundled with *Payment Initiation / QRIS Acquiring* and *Remittance*), and what is your **PSP tier** (*PSPU / PSPK / PSPS*)?
+- [ ] Are there any **BI license conditions, pilot caps, go-live deadlines, pre-launch IT Security Assessment / CISS pen-test gates**, or third-party IT cooperation reporting requirements (*pelaporan/persetujuan kerjasama TI* + BI right-to-audit clauses)?
 - [ ] Is the Day-1 e-money product **server-based** only, or does it also involve chip/card-based instruments?
 - [ ] **Open-loop vs. closed-loop** scope: where can users spend the balance on Day 1?
 - [ ] Which wallet tiers are required (**Unregistered** vs. **Registered** / KYC-verified), and what balance/monthly top-up caps apply under current BI rules?
-- [ ] Does the client already have **ISO/IEC 27001** certification, a dedicated **Compliance/MLRO Officer**, or a third-party IT audit firm engaged?
+- [ ] Does the client already have **ISO/IEC 27001** certification, **UU No. 27 of 2022 (UU PDP)** readiness (DPO appointment, explicit e-KYC consent, PII retention, 3×24h breach notification), a dedicated **Compliance/MLRO Officer**, or a third-party IT audit firm engaged?
 
 ### B. Product & Market Scope
 - [ ] Who is the **primary Day-1 user segment** (retail consumers, closed community/employees, SMEs/merchants, corporate disbursements)?
@@ -43,7 +43,7 @@ Before committing to a multi-month build, Kyron delivers a fixed-scope **Discove
 - [ ] Are iOS and Android apps both required at launch, or is Android-first / web-portal-first acceptable for Phase 1?
 
 ### C. Banking & Local Rail Partners
-- [ ] Has a **Sponsor / Escrow Bank** been contracted for the 1:1 float account, Virtual Accounts, and BI-FAST settlement?
+- [ ] Has a **KBMI 4 Sponsor / Escrow Bank** been contracted for the 1:1 Dana Float (≥30% KBMI 4 giro / ≤70% BI or SBN liquid instruments, or 100% KBMI 4 giro at launch), Virtual Accounts, and BI-FAST settlement?
 - [ ] Which **QRIS / ASPI switching partner(s)** are contracted or in negotiation (if QRIS is in scope)?
 - [ ] Which **e-KYC & Dukcapil verification vendor** (liveness, OCR, NIK check) is selected or preferred?
 - [ ] Which **AML / CFT, Sanctions & PEP screening service** will be used?

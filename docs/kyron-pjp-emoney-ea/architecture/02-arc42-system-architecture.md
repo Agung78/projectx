@@ -10,7 +10,7 @@
 ## 1. Introduction and Goals
 
 ### 1.1 Business Purpose
-Build, operate, and progressively transfer a greenfield **Bank Indonesia PJP E-Money Platform** for a licensed client with **no existing apps or core infrastructure**. The platform provides wallet issuance, e-KYC onboarding, escrow-backed top-ups, P2P transfers, QRIS/merchant payments, automated reconciliation, and regulatory reporting — with full client IP ownership and zero vendor lock-in.
+Build, operate, and progressively transfer a greenfield **Bank Indonesia PJP Category 1 E-Money Platform** for a licensed client with **no existing apps or core infrastructure**. The platform provides wallet issuance, e-KYC onboarding, escrow-backed top-ups, P2P transfers, QRIS/merchant payments, automated reconciliation, and regulatory reporting — with full client IP ownership and zero vendor lock-in.
 
 ### 1.2 Top Quality Goals (Measurable)
 
@@ -38,9 +38,9 @@ Build, operate, and progressively transfer a greenfield **Bank Indonesia PJP E-M
 
 | Category | Constraint | Source / Rationale |
 |---|---|---|
-| **Regulatory** | Bank Indonesia PJP framework (*PBI 23/6/PBI/2021* & derivative PADG rules) | Governs licensing, PJP Category 1/2/3 scope, operational accountability, IT risk, and outsourcing controls. |
-| **Data Residency** | Production data & backups hosted inside Indonesia | *PP 71/2019* & BI electronic system localization requirements. |
-| **Float / Escrow** | 1:1 backing of outstanding e-money balance in Escrow Bank float account | Core BI e-money rule; enforced via immutable double-entry ledger + daily automated reconciliation. |
+| **Regulatory** | Bank Indonesia PJP framework (*PBI 23/6/PBI/2021* & derivative PADG rules) | Governs **PJP Category 1** (*Penatausahaan Sumber Dana* — e-money issuance), PSP classification (*PSPU / PSPK / PSPS*), operational accountability, third-party IT cooperation reporting, and BI right-to-audit clauses. |
+| **Data Residency & Privacy** | Production data & backups hosted inside Indonesia + Personal Data Protection | *PP 71/2019* (Indonesia primary & backup localization) and **Law No. 27 of 2022 on Personal Data Protection (*UU PDP*)** — explicit consent for KTP/biometrics, purpose limitation, encryption, and 3×24h breach notification. |
+| **Float / Escrow** | 1:1 backing of outstanding e-money Dana Float (user + unsettled merchant balances) | Core BI e-money rule (*PBI 20/6/PBI/2018* & *PBI 23/6/PBI/2021*); placed in segregated **KBMI 4 bank giro (≥30%, typically 100% at launch)** and approved BI/government liquid securities (≤70%), reconciled daily. |
 | **Interoperability** | **SNAP BI** standard for open APIs; **QRIS / ASPI** specs for QR payments; **BI-FAST** for instant bank transfers | Mandatory national payment rail standards (exact scope *To be confirmed in Discovery*). |
 | **AML / CFT** | Customer Due Diligence (e-KYC/Dukcapil), transaction monitoring, sanctions/PEP screening, PPATK reporting | Prevents money laundering & terrorist financing; required for registered wallets and suspicious-activity escalation. |
 | **Security Baseline** | Alignment with **ISO/IEC 27001** controls, TLS 1.3, encryption at rest, RBAC, MFA, immutable audit logs | Baseline expectation for BI IT audits and partner bank due diligence. |
@@ -222,6 +222,7 @@ sequenceDiagram
     participant WO as wallet-orchestrator
     participant Redis as cache-store
     participant Led as core-ledger
+    participant DB as core-db (PG + Outbox)
     participant Bus as event-bus
     participant Risk as risk-recon-engine
 
@@ -229,16 +230,24 @@ sequenceDiagram
     Bank->>GW: POST VA Payment Callback (signed + bankRef)
     GW->>Rail: Validate signature & forward
     Rail->>WO: Normalize TopUpConfirmed(bankRef, walletId, amount)
-    WO->>Redis: Acquire idempotency lock (key = bankRef)
-    alt Duplicate callback
-        Redis-->>WO: Already processed
+    WO->>Redis: Acquire short-lived mutex (key = bankRef)
+    alt Concurrent duplicate in flight
+        Redis-->>WO: Lock held / already seen
         WO-->>Bank: 200 OK (idempotent ack)
-    else First-time callback
-        WO->>Led: PostJournal(DR EscrowFloat, CR UserWallet, Rp 100,000)
-        Led-->>WO: JournalCommitted(journalId)
-        WO->>Bus: Publish WalletCredited(journalId, bankRef)
-        WO-->>Bank: 200 OK
-        Bus-->>Risk: Consume WalletCredited (match vs. bank feed & update rules)
+    else Proceeds to durable ledger guard
+        WO->>Led: PostJournal(idempotencyKey = bankRef, DR EscrowFloat, CR UserWallet, Rp 100,000)
+        Led->>DB: BEGIN TX -> UNIQUE(idempotency_key) check + append journal + INSERT outbox(WalletCredited) -> COMMIT
+        alt Duplicate key in PostgreSQL (even after Redis eviction)
+            DB-->>Led: Existing journalId returned
+            Led-->>WO: JournalAlreadyExists(journalId)
+            WO-->>Bank: 200 OK (idempotent ack)
+        else First-time commit
+            DB-->>Led: Committed(journalId)
+            Led-->>WO: JournalCommitted(journalId)
+            WO-->>Bank: 200 OK
+            DB-->>Bus: Outbox relay publishes WalletCredited(journalId, bankRef)
+            Bus-->>Risk: Consume WalletCredited (match vs. float bank feed & update rules)
+        end
     end
 ```
 
@@ -323,7 +332,7 @@ Significant architectural decisions and their trade-offs are recorded in **MADR 
 | ID | Attribute | Scenario (`Stimulus → Condition → Response → Measure`) |
 |---|---|---|
 | QA-1 | **Ledger Integrity** | A duplicate VA webhook arrives concurrently with the original → under production load → system processes exactly one journal entry and returns idempotent `200 OK` → `0` duplicate credits. |
-| QA-2 | **Float Accuracy** | Daily automated recon runs at T+1 against Escrow Bank statement → normal or mismatch day → system compares `SUM(user_wallets + fees + pending)` vs. Escrow Bank balance → variance `Rp 0` or P1 alert triggered within `5 minutes`. |
+| QA-2 | **Float Accuracy** | Daily automated recon runs at T+1 against segregated KBMI 4 Dana Float statement(s) → normal or mismatch day → system compares `SUM(user_wallets + merchant_payable + clearing_pending + unswept_fees)` vs. Escrow Bank balance → variance `Rp 0` or P1 alert triggered within `5 minutes`. |
 | QA-3 | **Payment Latency** | Consumer submits an internal P2P transfer → at peak target TPS (*TBD in Discovery*) → orchestrator validates limits, posts ledger entry, and responds → `p95 < 500 ms`, `p99 < 1000 ms`. |
 | QA-4 | **Disaster Recovery** | Primary Availability Zone hosting `core-db` fails → during peak hours → standby promotes automatically and services reconnect → `RTO < 60 min` (target `< 15 min`), `RPO < 5 min` (`0` lost committed entries). |
 | QA-5 | **Auditability** | Bank Indonesia auditor requests full history of a disputed transaction → within audit session → ops searches `correlationId` in `backoffice-portal` / audit logs → complete trace returned in `< 2 minutes`. |
@@ -335,7 +344,7 @@ Significant architectural decisions and their trade-offs are recorded in **MADR 
 
 | Risk / Unknown | Status | Impact | Mitigation |
 |---|---|---|---|
-| Exact **PJP Category (1/2/3)** & license conditions not yet confirmed | *To be confirmed in Discovery* | High | Hold Phase 1 scope lock until BI license letter is reviewed in Discovery Week 1. |
+| Authorized **PJP Category 1 sub-activities**, PSP tier (*PSPU/PSPK*), & BI pre-launch IT audit conditions not yet confirmed | *To be confirmed in Discovery* | High | Hold Phase 1 scope lock until BI license letter & CISS audit gates are reviewed in Discovery Week 1. |
 | **Escrow Bank & QRIS Switch** certification lead times | *To be confirmed in Discovery* | High | Decouple rails via `rail-adapter-hub` and use mock/sandbox adapters so core build runs in parallel. |
 | Peak TPS may exceed single-node PostgreSQL ledger throughput at hyper-scale | Design assumption | Medium | Keep ledger logic cleanly abstracted behind `core-ledger` API; benchmark in Phase 1 and keep TigerBeetle/Formance option documented in ADR-0002. |
 | Handling **unknown/timeout rail states** (e.g., QRIS timeout without immediate status) | Architectural risk | High | Never auto-refund on timeout; move funds to `ClearingPending` and resolve via inquiry API or T+1 reconciliation. |
@@ -347,7 +356,9 @@ Significant architectural decisions and their trade-offs are recorded in **MADR 
 
 | Term | Meaning |
 |---|---|
-| **PJP (*Penyedia Jasa Pembayaran*)** | Payment Service Provider licensed by Bank Indonesia (Categories 1, 2, or 3 based on permitted activities). |
+| **PJP (*Penyedia Jasa Pembayaran*)** | Payment Service Provider licensed by Bank Indonesia. E-money issuance (*Penatausahaan Sumber Dana*) falls under **PJP Category 1** (Categories 2 and 3 cover initiation/acquiring/account-info and remittance respectively). |
+| **KBMI 4** | *Kelompok Bank Berdasarkan Modal Inti* 4 — Indonesia's largest commercial banks (core capital ≥ Rp 30 trillion), required to hold the segregated liquid giro portion (≥30%) of e-money Dana Float. |
+| **UU PDP (*UU No. 27 Tahun 2022*)** | Indonesia's Personal Data Protection Law governing consent, KTP/biometric processing, encryption, DPO duties, and 3×24-hour breach notification. |
 | **Uang Elektronik (E-Money)** | Electronic money stored on a server/account (server-based) or chip (card-based), backed 1:1 by liquid funds. |
 | **Float / Escrow Account** | Segregated bank account at an approved Escrow Bank holding 100% of outstanding customer e-money balances. |
 | **SNAP BI** | *Standar Nasional Open API Pembayaran* — Bank Indonesia's national standard for open payment APIs (security, auth, schemas). |

@@ -54,12 +54,12 @@ flowchart TB
     tech_cloud["Node: Indonesia Cloud Region (Jakarta Multi-AZ)"]
   end
 
-  %% Motivation influences Strategy
-  m_bi -.->|influences| cap_ledger
-  m_bi -.->|influences| cap_risk
-  m_bi -.->|influences| cap_reg
-  m_res -.->|influences| tech_cloud
-  m_own -.->|influences| cap_ops
+  %% Capabilities & Technology realize Motivation
+  cap_ledger -.->|realizes| m_bi
+  cap_risk -.->|realizes| m_bi
+  cap_reg -.->|realizes| m_bi
+  cap_ops -.->|realizes| m_own
+  tech_cloud -.->|realizes| m_res
 
   %% Capabilities realized by Business Processes
   bp_kyc -->|realizes| cap_onboard
@@ -89,10 +89,11 @@ flowchart TB
   tech_bus -->|serves| app_reg
   tech_cache -->|serves| app_gw
   tech_cache -->|serves| app_wo
-  tech_obs -->|serves| cap_ops
-  tech_cloud -->|realizes| tech_db
-  tech_cloud -->|realizes| tech_bus
-  tech_cloud -->|realizes| tech_cache
+  tech_obs -->|serves| app_bo
+  tech_obs -->|serves| bp_rec
+  tech_cloud -->|hosts| tech_db
+  tech_cloud -->|hosts| tech_bus
+  tech_cloud -->|hosts| tech_cache
 ```
 
 ---

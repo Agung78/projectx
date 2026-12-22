@@ -7,11 +7,12 @@
 
 ## Context and Problem Statement
 
-Under Indonesia's **PP 71/2019** and Bank Indonesia PJP regulations, electronic payment systems must satisfy data residency, operational resilience, backup, and disaster recovery expectations. Because the client is greenfield with no existing data center, we need a hosting strategy that satisfies Indonesian regulators while keeping upfront CapEx and operational overhead sustainable.
+Under Indonesia's **PP 71/2019**, **Law No. 27 of 2022 on Personal Data Protection (UU PDP)**, and Bank Indonesia PJP regulations, electronic payment systems must satisfy data residency, privacy, operational resilience, backup, third-party IT reporting / right-to-audit, and disaster recovery expectations. Because the client is greenfield with no existing data center, we need a hosting strategy that satisfies Indonesian regulators while keeping upfront CapEx and operational overhead sustainable.
 
 ## Decision Drivers
 
-- Compliance with Indonesia data residency and backup localization rules
+- Compliance with Indonesia data residency, **UU PDP** privacy controls, and backup localization rules
+- Readiness for Bank Indonesia right-to-audit and IT outsourcing governance
 - High availability (`≥ 99.9%`) and clear RTO/RPO targets for payment processing
 - Low upfront CapEx and fast environment provisioning via Infrastructure as Code (IaC)
 - Clean billing and cloud-account ownership directly in the client's name

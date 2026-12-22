@@ -9,20 +9,20 @@
 
 ## Executive Summary
 
-Your client already holds a **Bank Indonesia PJP (Penyedia Jasa Pembayaran) e-money license** and needs a partner to build and manage the platform from scratch. Under Bank Indonesia regulations, a PJP licensee **cannot outsource away regulatory accountability** for its core payment ledger, float reconciliation, audit trails, security, or disaster recovery.
+You already hold a **Bank Indonesia PJP (Penyedia Jasa Pembayaran) Category 1 e-money license** and need an engineering partner to build and operate the platform from scratch. Under Bank Indonesia regulations, a PJP licensee **cannot outsource away regulatory accountability** for its core payment ledger, 1:1 Dana Float reconciliation, audit trails, security, or disaster recovery.
 
 Most agencies build black-box systems or lock clients into white-label cores with permanent per-transaction fees. **Kyron Engineering's model directly solves that regulatory and business risk:**
 
-1. **Zero vendor lock-in & full IP ownership** — Clean, standard, well-documented code and infrastructure the client legally and technically owns.
-2. **Audit-ready from day one** — Immutable double-entry accounting, traceability across every transaction, Indonesia data residency, and documented architecture decisions (ADRs) ready for Bank Indonesia and ISO 27001 reviews.
+1. **Zero vendor lock-in & full IP ownership** — Clean, standard, well-documented code and infrastructure you legally and technically own.
+2. **Audit-ready from day one** — Immutable double-entry accounting, traceability across every transaction, Indonesia data residency, and documented architecture decisions (ADRs) ready for Bank Indonesia, UU PDP, and ISO 27001 reviews.
 3. **Running it is part of the job** — Monitoring, backups, incident response, reconciliation alerts, and recovery plans are engineered into the platform, not bolted on after launch.
-4. **A transfer that actually works** — Progressive handover so the client's in-house team (or any future team) can operate, audit, and evolve the platform without relying on a single vendor.
+4. **A transfer that actually works** — Progressive handover so your in-house team (or any future team) can operate, audit, and evolve the platform without relying on a single vendor.
 
 ---
 
 ## Size of Work & Phased Shape
 
-This is a **full greenfield regulated fintech platform**. Rather than quoting a fixed-price build before knowing the client's exact PJP category and partner readiness, Kyron opens with a **fixed-scope 2–4 week Discovery & EA Blueprint** that produces artifacts the client keeps regardless of whether they proceed.
+This is a **full greenfield regulated fintech platform**. Rather than quoting a fixed-price build before confirming your PJP Category 1 sub-activities, PSP classification, and partner readiness, Kyron opens with a **fixed-scope 2–4 week Discovery & EA Blueprint** that produces artifacts you keep regardless of whether you proceed.
 
 | Phase | Focus | Typical Outcome |
 |---|---|---|

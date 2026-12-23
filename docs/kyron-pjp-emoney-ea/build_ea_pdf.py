@@ -461,11 +461,13 @@ def build_page_1(c):
     cover_lead = ParagraphStyle("cover_lead", fontName=FONTS["sans"], fontSize=10.2, leading=15.0, textColor=SLATE)
     y_cur -= draw_para(
         c,
-        "Enterprise architecture, regulatory alignment, and phased delivery blueprint for a greenfield Bank Indonesia PJP e-money launch.",
+        "Enterprise architecture, scope of work, and phased delivery plan for a greenfield Bank Indonesia PJP Category 1 e-money platform.",
         cover_lead, MARGIN_X, y_cur, 435
     ) + 14
 
-    tag_w, tag_h = 258, 25
+    tag_text = "DISCOVERY   ·   BUILD & OPERATE   ·   HANDOVER"
+    tag_w = c.stringWidth(tag_text, FONTS["mono_bold"], 7.9) + 28
+    tag_h = 25
     tag_y = y_cur - tag_h
     c.saveState()
     c.setFillColor(NAVY)
@@ -474,7 +476,7 @@ def build_page_1(c):
     c.rect(MARGIN_X, tag_y, 3.2, tag_h, stroke=0, fill=1)
     c.setFont(FONTS["mono_bold"], 7.9)
     c.setFillColor(WHITE)
-    c.drawString(MARGIN_X + 14, tag_y + 9, "WE BUILD   ·   WE TEACH   ·   YOU OWN.")
+    c.drawString(MARGIN_X + 14, tag_y + 9, tag_text)
     c.restoreState()
 
     # Deep Navy Base Band
@@ -487,9 +489,9 @@ def build_page_1(c):
     c.restoreState()
 
     cols = [
-        ("2–4 Weeks", "Fixed-scope Discovery & EA Blueprint. Every diagram, ADR, and roadmap is yours."),
+        ("2–4 Weeks", "Phase 0 Discovery to lock PJP license scope, partner readiness, ADRs, and costed build plan."),
         ("Approach A", "Modular custom core with replaceable adapters for Indonesia's regulated payment rails."),
-        ("100% Ownership", "Full source code, IaC, audit documentation, and structured operational handover."),
+        ("Build & Handover", "End-to-end engineering, managed launch operations, and structured transfer to your team."),
     ]
     cw = CONTENT_W / 3.0
     col_style = ParagraphStyle("cov_col", fontName=FONTS["sans"], fontSize=8.0, leading=11.8, textColor=ON_DARK_BODY)
@@ -508,7 +510,7 @@ def build_page_1(c):
     c.saveState()
     c.setFont(FONTS["sans"], 7.8)
     c.setFillColor(ON_DARK_MUTED)
-    c.drawString(MARGIN_X, 22, "No vendor lock-in. No hidden dependencies.")
+    c.drawString(MARGIN_X, 22, "Prepared for Bank Indonesia PJP Category 1 E-Money Implementation")
     c.setFont(FONTS["mono_bold"], 7.8)
     c.setFillColor(TEAL)
     c.drawRightString(PAGE_W - MARGIN_X, 22, "www.kyronengineering.com")
@@ -521,11 +523,11 @@ def build_page_1(c):
 # ---------------------------------------------------------------------------
 
 def build_page_2(c):
-    draw_page_chrome(c, 2, "01", "Executive Overview")
+    draw_page_chrome(c, 2, "01", "Scope & Delivery Plan")
     y_cur = draw_section_header(
         c,
-        "01  ·  Executive Overview",
-        "Built for PJP accountability<br/>and full client ownership.",
+        "01  ·  Scope & Delivery Plan",
+        "What we can do & how<br/>we execute the launch.",
         subtitle=None,
     )
     y_cur -= 14
@@ -537,12 +539,12 @@ def build_page_2(c):
 
     h1 = draw_para(
         c,
-        "You already hold a <b>Bank Indonesia PJP (Penyedia Jasa Pembayaran) Category 1 e-money license</b> and need an engineering partner to build and operate the platform from scratch. Under Bank Indonesia regulations, a PJP licensee cannot outsource away accountability for its core payment ledger, 1:1 Dana Float reconciliation, audit trails, security, or disaster recovery.",
+        "As a <b>Bank Indonesia PJP (Penyedia Jasa Pembayaran) Category 1 e-money licensee</b> building from scratch, the platform must meet strict regulatory accountability across its core payment ledger, 1:1 Dana Float reconciliation, audit trails, security, and disaster recovery.",
         ST["lead"], MARGIN_X, y_cur, left_w
     )
     h2 = draw_para(
         c,
-        "Most agencies deliver black-box code or push white-label cores with permanent per-transaction fees. <b>Kyron Engineering's model directly solves that regulatory and business risk:</b> clean, standard, documented architecture built to be audited today and owned by your team long-term.",
+        "This proposal outlines <b>what Kyron Engineering can deliver and how we structure execution</b> — from locking scope and partner readiness in Phase 0 Discovery through core engineering, rail certification, live operations, and full team handover.",
         ST["body"], MARGIN_X, y_cur - h1 - 10, left_w
     )
 
@@ -555,8 +557,8 @@ def build_page_2(c):
 
     bx, by = right_x + 14, y_cur - 16
     facts = [
-        ("LICENSEE CONTEXT", "BI PJP Category 1 e-money holder, greenfield build (no existing apps or core infra)."),
-        ("RECOMMENDED APPROACH", "Approach A: Modular Custom Core + Local Regulated Rail Adapters."),
+        ("PROJECT CONTEXT", "BI PJP Category 1 e-money holder, greenfield build (no existing apps or core infra)."),
+        ("ARCHITECTURE APPROACH", "Approach A: Modular Custom Core + Local Regulated Rail Adapters."),
         ("STANDARDS ALIGNMENT", "ArchiMate 3.x · C4 Model + Structurizr DSL · arc42 (ESSENTIAL) · MADR ADRs."),
     ]
     for label, text in facts:
@@ -570,18 +572,18 @@ def build_page_2(c):
 
     y_cur = y_cur - max(h1 + 10 + h2, box_h) - 22
 
-    # 2x2 Strategic Advantages
-    y_cur = draw_subhead(c, "Why Kyron fits a regulated e-money launch", y_cur) - 14
+    # 2x2 What We Can Do
+    y_cur = draw_subhead(c, "What we can do", y_cur) - 14
     col_w = (CONTENT_W - 24) / 2.0
     pillars = [
-        ("01", "Zero vendor lock-in & full IP ownership",
-         "100% client-owned code, infrastructure-as-code, and cloud accounts. No per-transaction white-label royalties or opaque vendor binaries."),
-        ("02", "Audit-ready from day one",
-         "Immutable double-entry accounting, Indonesia data residency, traceability IDs, and MADR decision records ready for BI and ISO 27001 reviews."),
-        ("03", "Running it is part of the job",
-         "Monitoring, backups, automated reconciliation alerts, incident response, and recovery drills are engineered into the platform before launch."),
-        ("04", "A transfer that actually works",
-         "Progressive handover ensures your in-house team can deploy, trace transactions, and recover incidents without relying on any single vendor."),
+        ("01", "Discovery & regulatory architecture",
+         "Confirm PJP Cat-1 sub-activities, assess bank and switch readiness, and lock C4/arc42 blueprints, ADRs, and a costed build roadmap."),
+        ("02", "Core wallet, e-KYC & ledger build",
+         "Engineer mobile apps, ops portal, e-KYC onboarding, and an immutable double-entry ledger inside your own Jakarta cloud account."),
+        ("03", "Regulated rails & compliance automation",
+         "Integrate KBMI 4 Escrow VAs, QRIS/ASPI switching, BI-FAST, SNAP BI APIs, automated 3-way reconciliation, and BI/PPATK reporting."),
+        ("04", "Managed launch ops & team handover",
+         "Operate monitoring, backups, incident response, and quarterly DR drills under SLA, then train and transition full control to your team."),
     ]
     for idx, (num, ptitle, pdesc) in enumerate(pillars):
         row, col = divmod(idx, 2)
@@ -600,7 +602,7 @@ def build_page_2(c):
     y_cur -= 176
 
     # 4-Phase Delivery Summary Table
-    y_cur = draw_subhead(c, "Phased delivery & ownership roadmap", y_cur) - 10
+    y_cur = draw_subhead(c, "The delivery plan — phased roadmap", y_cur) - 10
     headers = [("PHASE", 96), ("FOCUS & KEY SCOPE", 248), ("EXIT GATE / OUTCOME", CONTENT_W - 344)]
     c.saveState()
     c.setFillColor(NAVY)
@@ -915,7 +917,7 @@ def build_page_4(c):
         ("1:1 Dana Float & KBMI 4 Backing", "100% of user and unsettled merchant float is segregated (<font name='JetBrains-Regular'>≥</font>30% KBMI 4 bank giro, <font name='JetBrains-Regular'>≤</font>70% BI/SBN liquid assets) and reconciled daily."),
         ("National Payment Rail Standards", "SNAP BI for open APIs, QRIS / ASPI specifications for QR payments, and BI-FAST for real-time interbank transfers."),
         ("PPATK AML / CFT Obligations", "Electronic KYC (Dukcapil NIK check), sanctions/PEP screening, suspicious-transaction monitoring, and timely SAR filings."),
-        ("ISO 27001 & No-Lock-In Standard", "TLS 1.3, encryption at rest, RBAC/MFA, immutable audit logs, standard tech stack, and full client ownership of code and cloud."),
+        ("ISO 27001 & Client Ownership", "TLS 1.3, encryption at rest, RBAC/MFA, immutable audit logs, standard tech stack, and full client ownership of code and cloud."),
     ]
     for idx, (ctitle, cdesc) in enumerate(constraints):
         r, col = divmod(idx, 2)
@@ -1037,7 +1039,7 @@ def build_page_5(c):
     ]
     right_items = [
         ("<b>Transactional outbox + event bus.</b>", "Ledger journal commits and outbox events share one ACID transaction; risk, AML, recon, and reporting consume asynchronously."),
-        ("<b>Standard, hireable technology.</b>", "PostgreSQL, Redis, Kafka/NATS, Kong/Envoy, OpenTelemetry, Flutter/RN, and React — no niche runtime lock-in."),
+        ("<b>Standard, hireable technology.</b>", "PostgreSQL, Redis, Kafka/NATS, Kong/Envoy, OpenTelemetry, Flutter/RN, and React — mainstream stack for straightforward hiring and handover."),
     ]
     for col_i, items in enumerate((left_items, right_items)):
         cx = MARGIN_X + col_i * (sw + 22)
@@ -1309,12 +1311,12 @@ def build_page_7(c):
 # ---------------------------------------------------------------------------
 
 def build_page_8(c):
-    draw_page_chrome(c, 8, "07", "Quality, Risks & Proof Metrics")
+    draw_page_chrome(c, 8, "07", "Quality, Risks & Metrics")
     y_cur = draw_section_header(
         c,
         "07  ·  arc42 §10–11 & Delivery Metrics",
         "Measurable quality goals,<br/>key risks & proof of progress.",
-        "No vague adjectives. Every quality goal is testable, and every engagement reports Kyron's eight plain-language metrics.",
+        "Testable acceptance scenarios for critical system qualities, key pre-Discovery risks, and ongoing delivery and operational KPIs.",
     )
     y_cur -= 14
 
@@ -1370,7 +1372,7 @@ def build_page_8(c):
     y_cur -= 20
 
     # Kyron's 8 Proof Metrics (Signature 2-column layout)
-    y_cur = draw_subhead(c, "Eight numbers that prove progress", y_cur) - 10
+    y_cur = draw_subhead(c, "Delivery & operational KPIs tracked across phases", y_cur) - 10
     dora_metrics = [
         ("01 Lead time", "Time from approved compliance/product change to live."),
         ("02 Release frequency", "How steadily and safely improvements ship."),
@@ -1415,12 +1417,12 @@ def build_page_8(c):
 # ---------------------------------------------------------------------------
 
 def build_page_9(c):
-    draw_page_chrome(c, 9, "08", "Discovery & Client Checklist")
+    draw_page_chrome(c, 9, "08", "Phase 0 Discovery & Checklist")
     y_cur = draw_section_header(
         c,
-        "08  ·  TOGAF ADM Phase A/B + Kyron Discovery",
-        "Start with a fixed-scope<br/>Discovery & EA Blueprint.",
-        "Before committing to a multi-month build, we lock the facts in 2–4 weeks. You keep every output regardless of next steps.",
+        "08  ·  TOGAF ADM Phase A/B + Phase 0 Plan",
+        "Phase 0 plan: 2–4 week<br/>Discovery & architecture lock.",
+        "In Weeks 1–4 we confirm license scope, partner readiness, and architecture decisions before locking Phase 1–3 build estimates.",
     )
     y_cur -= 16
 
@@ -1431,10 +1433,10 @@ def build_page_9(c):
     c.saveState()
     c.setFont(FONTS["mono_bold"], 6.6)
     c.setFillColor(BLUE)
-    c.drawString(MARGIN_X + 16, y_cur - 16, "RECOMMENDED STARTING POINT  ·  FIXED FEE  ·  2–4 WEEKS")
+    c.drawString(MARGIN_X + 16, y_cur - 16, "PHASE 0 SCOPE  ·  FIXED FEE  ·  2–4 WEEKS")
     c.setFont(FONTS["sans_bold"], 13.5)
     c.setFillColor(NAVY)
-    c.drawString(MARGIN_X + 16, y_cur - 34, "Kyron's 3-Step PJP Discovery Process")
+    c.drawString(MARGIN_X + 16, y_cur - 34, "Phase 0 Discovery Schedule (Weeks 1–4)")
     c.restoreState()
 
     # Segmented Timeline Bar
@@ -1475,7 +1477,7 @@ def build_page_9(c):
     c.saveState()
     c.setFont(FONTS["mono_bold"], 6.0)
     c.setFillColor(BLUE)
-    c.drawString(bar_x, box_bot + 40, "WHAT YOU OWN AT DISCOVERY SIGN-OFF")
+    c.drawString(bar_x, box_bot + 40, "PHASE 0 DELIVERABLES (CLIENT-OWNED)")
     c.restoreState()
     owns = [("01", "Partner Readiness Matrix"), ("02", "Risk Register & Scope"), ("03", "Signed-Off ADRs & C4"), ("04", "Costed Phased Roadmap")]
     ow = bar_w / 4.0
@@ -1495,7 +1497,7 @@ def build_page_9(c):
     y_cur = box_bot - 22
 
     # 2x2 Client Discovery Checklist Cards
-    y_cur = draw_subhead(c, "Client readiness checklist (bring to kickoff)", y_cur) - 12
+    y_cur = draw_subhead(c, "Discovery inputs checklist (to review at kickoff)", y_cur) - 12
     cw = (CONTENT_W - 18) / 2.0
     ch = 148
     groups = [
@@ -1591,17 +1593,17 @@ def build_page_10(c):
 
     y_cur = PAGE_H - 118
     back_h1 = ParagraphStyle("back_h1", fontName=FONTS["sans_bold"], fontSize=27.5, leading=32.5, textColor=WHITE)
-    y_cur -= draw_para(c, "Start with a 30-minute<br/>Discovery review.", back_h1, MARGIN_X, y_cur, 440) + 12
+    y_cur -= draw_para(c, "Next steps to kick off<br/>Phase 0 Discovery.", back_h1, MARGIN_X, y_cur, 440) + 12
     y_cur -= draw_para(
         c,
-        "We walk through your PJP license scope, partner readiness, and target timeline directly — no sales pitch and no obligation.",
+        "Once we align on your Day-1 scope and available partner inputs, we finalize the Phase 0 schedule and begin Discovery.",
         ST["dark_lead"], MARGIN_X, y_cur, 395
     ) + 34
 
     steps = [
-        ("01", "Review PJP license & priorities", "A 30 to 45 minute working session to align on your Day-1 e-money scope, PJP category, and banking/rail partners."),
-        ("02", "Confirm fixed-fee Discovery scope", "We send a written scope and fixed fee for the 2–4 week Discovery & EA Blueprint."),
-        ("03", "Kickoff & EA Blueprint", "Work begins within 15 business days of written approval — producing a costed roadmap and ADRs you own outright."),
+        ("01", "Align on PJP scope & checklist inputs", "A 30 to 45 minute working session to review your Day-1 e-money flows, PJP Category 1 scope, and current bank/switch status."),
+        ("02", "Finalize Phase 0 statement of work", "Confirm the 2–4 week Discovery schedule, stakeholder sessions, deliverables, and fixed-fee SOW."),
+        ("03", "Kick off Discovery & lock build plan", "Begin Weeks 1–4 Discovery within 15 business days of sign-off to deliver signed-off ADRs, C4 architecture, and a costed roadmap."),
     ]
     for num, stitle, sdesc in steps:
         draw_rule(c, MARGIN_X, y_cur, PAGE_W - MARGIN_X, color=WHITE, lw=0.6, alpha=0.18)

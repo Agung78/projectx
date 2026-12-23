@@ -9,18 +9,20 @@
 
 ## Executive Summary
 
-You already hold a **Bank Indonesia PJP (Penyedia Jasa Pembayaran) Category 1 e-money license** and need an engineering partner to build and operate the platform from scratch. Under Bank Indonesia regulations, a PJP licensee **cannot outsource away regulatory accountability** for its core payment ledger, 1:1 Dana Float reconciliation, audit trails, security, or disaster recovery.
+As a **Bank Indonesia PJP (Penyedia Jasa Pembayaran) Category 1 e-money licensee** building from scratch, the platform must meet strict regulatory accountability across its core payment ledger, 1:1 Dana Float reconciliation, audit trails, security, and disaster recovery.
 
-Most agencies build black-box systems or lock clients into white-label cores with permanent per-transaction fees. **Kyron Engineering's model directly solves that regulatory and business risk:**
+This proposal outlines **what Kyron Engineering can deliver and how we structure execution** — from locking scope and partner readiness in Phase 0 Discovery through core engineering, rail certification, live operations, and full team handover.
 
-1. **Zero vendor lock-in & full IP ownership** — Clean, standard, well-documented code and infrastructure you legally and technically own.
-2. **Audit-ready from day one** — Immutable double-entry accounting, traceability across every transaction, Indonesia data residency, and documented architecture decisions (ADRs) ready for Bank Indonesia, UU PDP, and ISO 27001 reviews.
-3. **Running it is part of the job** — Monitoring, backups, incident response, reconciliation alerts, and recovery plans are engineered into the platform, not bolted on after launch.
-4. **A transfer that actually works** — Progressive handover so your in-house team (or any future team) can operate, audit, and evolve the platform without relying on a single vendor.
+### What We Can Do
+
+1. **Discovery & regulatory architecture** — Confirm PJP Cat-1 sub-activities, assess bank and switch readiness, and lock C4/arc42 blueprints, ADRs, and a costed build roadmap.
+2. **Core wallet, e-KYC & ledger build** — Engineer mobile apps, ops portal, e-KYC onboarding, and an immutable double-entry ledger inside your own Jakarta cloud account.
+3. **Regulated rails & compliance automation** — Integrate KBMI 4 Escrow VAs, QRIS/ASPI switching, BI-FAST, SNAP BI APIs, automated 3-way reconciliation, and BI/PPATK reporting.
+4. **Managed launch ops & team handover** — Operate monitoring, backups, incident response, and quarterly DR drills under SLA, then train and transition full control to your team.
 
 ---
 
-## Size of Work & Phased Shape
+## The Delivery Plan (Phased Roadmap)
 
 This is a **full greenfield regulated fintech platform**. Rather than quoting a fixed-price build before confirming your PJP Category 1 sub-activities, PSP classification, and partner readiness, Kyron opens with a **fixed-scope 2–4 week Discovery & EA Blueprint** that produces artifacts you keep regardless of whether you proceed.
 
@@ -53,7 +55,7 @@ This is a **full greenfield regulated fintech platform**. Rather than quoting a 
 
 ## How to Use This in Your First Client Meeting
 
-1. **Lead with ownership and regulatory safety** — Show *why* a PJP licensee needs traceable architecture, not a black-box agency build.
+1. **Confirm scope & what we deliver** — Align on the 4 engagement areas (Discovery, Core Build, Regulated Rails, Managed Ops & Handover).
 2. **Walk through [01-enterprise-capability-map.md](architecture/01-enterprise-capability-map.md)** — Confirm which business capabilities are **in scope for Day 1** vs. later phases.
 3. **Show the C4 Context & Container diagrams** in [02-arc42-system-architecture.md](architecture/02-arc42-system-architecture.md) — Keep the conversation grounded in *what plugs into what* (Escrow Bank, QRIS Switch, Dukcapil, BI/PPATK).
 4. **Run the [client-discovery-checklist.md](discovery/client-discovery-checklist.md)** — Collect the missing license, partner, and volume facts before quoting build phases.

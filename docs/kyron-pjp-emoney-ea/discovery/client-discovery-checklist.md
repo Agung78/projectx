@@ -1,13 +1,13 @@
-# Client Discovery Checklist & Engagement Offer
+# Phase 0 Discovery Plan & Inputs Checklist
 
 > **Framework Alignment:** TOGAF ADM Phase A/B (Architecture Vision & Business Architecture) + Kyron Engineering's 3-Step Discovery Process.  
 > **Use:** Run this in the initial client scoping calls and formal Discovery kick-off before locking build estimates.
 
 ---
 
-## 1. Kyron's 3-Step Discovery Offer (2–4 Weeks)
+## 1. Phase 0 Discovery Schedule (2–4 Weeks)
 
-Before committing to a multi-month build, Kyron delivers a fixed-scope **Discovery & EA Blueprint** that the client owns outright — whether they continue with Kyron or not.
+In Weeks 1–4, we confirm license scope, partner readiness, and architecture decisions to produce a client-owned EA blueprint and costed build plan.
 
 | Step | Duration | Activities | Client-Owned Output |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Before committing to a multi-month build, Kyron delivers a fixed-scope **Discove
 
 ---
 
-## 4. Kyron's 8 Proof Metrics — Mapped to PJP Operations
+## 4. Delivery & Operational KPIs — Mapped to PJP Operations
 
 Every status report tracks these eight plain-language numbers from day one:
 
